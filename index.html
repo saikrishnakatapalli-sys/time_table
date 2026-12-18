@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>KL University Timetable Generator</title>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #edf2ff;
+    color: #10245a;
+}
+
+header {
+    background: linear-gradient(120deg, #00145c, #0644d6);
+    color: white;
+    text-align: center;
+    padding: 28px 15px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 30px;
+}
+
+header p {
+    margin-bottom: 0;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 25px auto;
+    padding: 20px;
+}
+
+.panel {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 5px 20px #00000015;
+    margin-bottom: 25px;
+}
+
+.upload-box {
+    border: 2px dashed #1654d9;
+    padding: 30px;
+    text-align: center;
+    border-radius: 12px;
+}
+
+input[type="file"] {
+    max-width: 100%;
+}
+
+button {
+    padding: 12px 22px;
+    border: none;
+    border-radius: 8px;
+    background: #0753dc;
+    color: white;
+    font-size: 15px;
+    cursor: pointer;
+    margin: 8px 5px;
+}
+
+button:hover {
+    background: #0039a6;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#status {
+    font-weight: bold;
+    margin-top: 15px;
+}
+
+#previewImage {
+    max-width: 100%;
+    max-height: 300px;
+    margin-top: 15px;
+}
+
+.editor {
+    overflow-x: auto;
+}
+
+.editor table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 850px;
+}
+
+.editor th,
+.editor td {
+    border: 1px solid #cbd5e1;
+    padding: 7px;
+}
+
+.editor th {
+    background: #0b3ba5;
+    color: white;
+}
+
+.editor input {
+    width: 100%;
+    min-width: 95px;
+    padding: 8px;
+    border: 1px solid #ccd5e5;
+    border-radius: 5px;
+}
+
+/* TIMETABLE POSTER */
+
+.poster {
+    width: 1400px;
+    background: linear-gradient(135deg, #00165c, #0848d2);
+    padding: 18px;
+    color: white;
+}
+
+.poster-header {
+    text-align: center;
+    padding: 20px;
+    background: linear-gradient(90deg, #001154, #0652dc);
+    border: 3px solid #ffc83d;
+    border-radius: 20px;
+}
+
+.poster-header h1 {
+    font-size: 49px;
+    color: #ffd34d;
+    margin: 0;
+    text-shadow: 2px 3px #00113c;
+}
+
+.poster-header p {
+    font-size: 22px;
+    margin: 10px 0 0;
+}
+
+.poster table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 3px;
+    margin-top: 14px;
+}
+
+.poster th {
+    background: #002caa;
+    color: white;
+    padding: 13px 4px;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.poster td {
+    height: 95px;
+    padding: 7px 3px;
+    text-align: center;
+    border-radius: 8px;
+    color: #001e80;
+    font-size: 14px;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
+.day {
+    background: #002b9a;
+    color: white !important;
+    font-size: 18px !important;
+}
+
+.DAA { background: #ffe98a; }
+.DBMS { background: #b5efff; }
+.DLAC { background: #dfc6ff; }
+.CLOUD { background: #b4f3fb; }
+.ESD { background: #ffd1ae; }
+.CNS { background: #b5f7c7; }
+.PDVE { background: #e8c5ff; }
+
+.break {
+    background: #fffdf5;
+    color: #111 !important;
+    font-size: 25px !important;
+}
+
+.free {
+    background: white;
+    color: #0753dc !important;
+}
+
+.subject {
+    font-size: 17px;
+    margin-bottom: 5px;
+}
+
+.details {
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.legend {
+    margin-top: 15px;
+    background: #fffdf5;
+    color: #001d70;
+    border: 3px solid #ffc83d;
+    border-radius: 12px;
+    padding: 16px;
+}
+
+.legend h2 {
+    margin-top: 0;
+}
+
+.legend-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.legend-item {
+    padding: 7px;
+    font-weight: bold;
+}
+
+.footer {
+    text-align: center;
+    padding: 12px;
+    font-size: 14px;
+}
+
+.poster-wrapper {
+    overflow-x: auto;
+}
+
+@media (max-width: 700px) {
+    header h1 {
+        font-size: 23px;
+    }
+
+    .container {
+        padding: 10px;
+    }
+
+    .panel {
+        padding: 15px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🎓 KL University Timetable Generator</h1>
+    <p>Upload ERP Screenshot → Verify Details → Download Timetable</p>
+</header>
+
+<div class="container">
+
+    <section class="panel">
+        <h2>1. Upload ERP Timetable Screenshot</h2>
+
+        <div class="upload-box">
+            <input type="file" id="imageInput" accept="image/*">
+
+            <br><br>
+
+            <button onclick="extractTimetable()">
+                Extract Timetable
+            </button>
+
+            <p id="status">Upload your screenshot to begin.</p>
+
+            <img id="previewImage" alt="Uploaded screenshot preview" hidden>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>2. Verify and Edit Timetable</h2>
+
+        <p>
+            Check every subject, section, component and room number
+            before generating the poster.
+        </p>
+
+        <div class="editor" id="editor"></div>
+
+        <button onclick="generatePoster()">
+            Generate Timetable
+        </button>
+    </section>
+
+    <section class="panel">
+        <h2>3. Download Your Timetable</h2>
+
+        <div class="poster-wrapper">
+            <div id="poster" class="poster">
+
+                <div class="poster-header">
+                    <h1>WEEKLY TIMETABLE</h1>
+                    <p>B.TECH CSE | KL UNIVERSITY | 2026–27</p>
+                </div>
+
+                <div id="posterTable"></div>
+
+                <div class="legend">
+                    <h2>SUBJECT LEGEND</h2>
+                    <div id="subjectLegend" class="legend-grid"></div>
+                </div>
+
+                <div class="footer">
+                    KL UNIVERSITY | PERSONAL WEEKLY TIMETABLE
+                </div>
+
+            </div>
+        </div>
+
+        <button onclick="downloadPoster()">
+            ⬇ Download High-Quality PNG
+        </button>
+    </section>
+
+</div>
+
+<script>
+const days = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday"
+];
+
+const subjectMap = {
+    "25CS2218": {
+        short: "DAA",
+        name: "Design and Analysis of Algorithms"
+    },
+    "25AD2101": {
+        short: "DBMS",
+        name: "Database Management Systems"
+    },
+    "25CS3112": {
+        short: "DLAC",
+        name: "Deep Learning with Accelerated Computing"
+    },
+    "25CS2206": {
+        short: "CLOUD",
+        name: "Cloud Infrastructure and Services"
+    },
+    "25EC2308": {
+        short: "ESD",
+        name: "Embedded Software Development"
+    },
+    "25CS2204": {
+        short: "CNS",
+        name: "Computer Networks and Security"
+    },
+    "25HN4001": {
+        short: "PDVE",
+        name: "Problem Definition and Validation for Entrepreneurs"
+    }
+};
+
+const periods = [
+    "9:20–10:10",
+    "10:10–11:00",
+    "11:10–12:00",
+    "12:00–12:50",
+    "1:45–2:35",
+    "2:40–3:30",
+    "3:40–4:30",
+    "4:30–5:20"
+];
+
+let timetable = {};
+
+days.forEach(day => {
+    timetable[day] = Array.from(
+        { length: 8 },
+        () => ({
+            code: "",
+            component: "",
+            section: "",
+            room: ""
+        })
+    );
+});
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+function renderEditor() {
+    let html = "<table><thead><tr><th>Day</th>";
+
+    for (let p = 1; p <= 8; p++) {
+        html += `<th>Period ${p}</th>`;
+    }
+
+    html += "</tr></thead><tbody>";
+
+    days.forEach(day => {
+        html += `<tr><th>${day}</th>`;
+
+        timetable[day].forEach((cell, index) => {
+            const value = [
+                cell.code,
+                cell.component,
+                cell.section,
+                cell.room
+            ].filter(Boolean).join("|");
+
+            html += `
+                <td>
+                    <input
+                        data-day="${day}"
+                        data-period="${index}"
+                        value="${escapeHTML(value)}"
+                        placeholder="CODE|L/P/S|S-15|C218"
+                    >
+                </td>
+            `;
+        });
+
+        html += "</tr>";
+    });
+
+    html += "</tbody></table>";
+
+    document.getElementById("editor").innerHTML = html;
+}
+
+function readEditor() {
+    document.querySelectorAll(
+        "#editor input[data-day]"
+    ).forEach(input => {
+        const day = input.dataset.day;
+        const period = Number(input.dataset.period);
+
+        const parts = input.value
+            .split("|")
+            .map(value => value.trim());
+
+        timetable[day][period] = {
+            code: parts[0] || "",
+            component: (parts[1] || "").toUpperCase(),
+            section: parts[2] || "",
+            room: parts[3] || ""
+        };
+    });
+}
+
+/*
+ ERP SCREENSHOT OCR
+
+ Expected ERP text format:
+
+ 25CS2218-P - S-15 -RoomNo-C218
+
+ OCR may split entries across multiple lines.
+ The parser combines nearby lines and extracts
+ known subject codes, component, section and room.
+
+ IMPORTANT:
+ This is a prototype parser.
+ OCR results must be reviewed manually.
+*/
+
+function parseERPText(text) {
+    const lines = text
+        .replace(/\r/g, "")
+        .split("\n")
+        .map(line => line.trim())
+        .filter(Boolean);
+
+    const matches = [];
+
+    const pattern =
+        /(25[A-Z]{2}\d{4})\s*[-–]\s*([LPS])\s*[-–]\s*S\s*[-–]?\s*(\d+)\s*[-–]?\s*RoomNo\s*[-–:]?\s*([A-Z]\d+[A-Z0-9]*)/i;
+
+    for (let i = 0; i < lines.length; i++) {
+        const combined = lines.slice(i, i + 4).join(" ");
+
+        const match = combined.match(pattern);
+
+        if (match) {
+            matches.push({
+                code: match[1].toUpperCase(),
+                component: match[2].toUpperCase(),
+                section: "S-" + match[3],
+                room: match[4].toUpperCase()
+            });
+        }
+    }
+
+    return matches;
+}
+
+/*
+ IMPORTANT:
+ OCR alone cannot reliably determine the
+ day and column positions from plain text.
+
+ This prototype assigns extracted entries in
+ reading order as a starting point.
+
+ The user must verify positions in the editor.
+*/
+
+async function extractTimetable() {
+    const input = document.getElementById("imageInput");
+    const status = document.getElementById("status");
+
+    if (!input.files.length) {
+        status.textContent = "Please upload an ERP screenshot.";
+        return;
+    }
+
+    const file = input.files[0];
+
+    const preview = document.getElementById("previewImage");
+    preview.src = URL.createObjectURL(file);
+    preview.hidden = false;
+
+    status.textContent = "Reading screenshot using OCR...";
+
+    try {
+        const result = await Tesseract.recognize(
+            file,
+            "eng",
+            {
+                logger: message => {
+                    if (message.status === "recognizing text") {
+                        status.textContent =
+                            "Extracting: " +
+                            Math.round(message.progress * 100) +
+                            "%";
+                    }
+                }
+            }
+        );
+
+        const extracted = parseERPText(result.data.text);
+
+        if (!extracted.length) {
+            status.textContent =
+                "No timetable entries recognized. " +
+                "Please enter details manually.";
+            return;
+        }
+
+        /*
+          Provisional placement only.
+          Real ERP column detection requires
+          OCR bounding-box coordinates.
+        */
+
+        let index = 0;
+
+        days.forEach(day => {
+            for (let period = 0; period < 8; period++) {
+                if (index < extracted.length) {
+                    timetable[day][period] = {
+                        ...extracted[index++]
+                    };
+                }
+            }
+        });
+
+        renderEditor();
+
+        status.textContent =
+            `Recognized ${extracted.length} possible entries. ` +
+            "IMPORTANT: Verify every day, position and room.";
+
+    } catch (error) {
+        console.error(error);
+
+        status.textContent =
+            "OCR failed. Check your internet connection " +
+            "or enter the timetable manually.";
+    }
+}
+
+function createCell(cell) {
+    if (!cell.code) {
+        return `<td class="free">FREE</td>`;
+    }
+
+    const subject = subjectMap[cell.code];
+
+    const short = subject
+        ? subject.short
+        : cell.code;
+
+    const cssClass = subject
+        ? subject.short
+        : "";
+
+    return `
+        <td class="${cssClass}">
+            <div class="subject">
+                ${escapeHTML(short)}
+                (${escapeHTML(cell.component)})
+            </div>
+
+            <div class="details">
+                ${escapeHTML(cell.section)}<br>
+                (${escapeHTML(cell.room)})
+            </div>
+        </td>
+    `;
+}
+
+function generatePoster() {
+    readEditor();
+
+    let html = `
+        <table>
+            <thead>
+                <tr>
+                    <th>DAY</th>
+                    <th>1<br>${periods[0]}</th>
+                    <th>2<br>${periods[1]}</th>
+                    <th>☕<br>Break</th>
+                    <th>3<br>${periods[2]}</th>
+                    <th>4<br>${periods[3]}</th>
+                    <th>🍽<br>Lunch</th>
+                    <th>5<br>${periods[4]}</th>
+                    <th>6<br>${periods[5]}</th>
+                    <th>☕<br>Break</th>
+                    <th>7<br>${periods[6]}</th>
+                    <th>8<br>${periods[7]}</th>
+                </tr>
+            </thead>
+            <tbody>
+    `;
+
+    days.forEach(day => {
+        const cells = timetable[day];
+
+        html += `<tr><td class="day">${day.toUpperCase()}</td>`;
+
+        cells.forEach((cell, index) => {
+            if (index === 2) {
+                html += `<td class="break">☕</td>`;
+            }
+
+            if (index === 4) {
+                html += `<td class="break">🍽</td>`;
+            }
+
+            if (index === 6) {
+                html += `<td class="break">☕</td>`;
+            }
+
+            html += createCell(cell);
+        });
+
+        html += "</tr>";
+    });
+
+    html += "</tbody></table>";
+
+    document.getElementById("posterTable").innerHTML = html;
+
+    let legend = "";
+
+    Object.entries(subjectMap).forEach(([code, subject]) => {
+        legend += `
+            <div class="legend-item">
+                <strong>${subject.short}</strong>
+                : ${subject.name}
+                (${code})
+            </div>
+        `;
+    });
+
+    document.getElementById("subjectLegend").innerHTML = legend;
+}
+
+async function downloadPoster() {
+    generatePoster();
+
+    const poster = document.getElementById("poster");
+
+    const button = event?.target;
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Generating PNG...";
+    }
+
+    try {
+        const canvas = await html2canvas(poster, {
+            scale: 2,
+            backgroundColor: "#00165c",
+            useCORS: true,
+            width: poster.scrollWidth,
+            height: poster.scrollHeight
+        });
+
+        const link = document.createElement("a");
+
+        link.download = "KL_University_Weekly_Timetable.png";
+        link.href = canvas.toDataURL("image/png");
+
+        link.click();
+
+    } catch (error) {
+        console.error(error);
+        alert("Could not generate PNG. Please try again.");
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = "⬇ Download High-Quality PNG";
+        }
+    }
+}
+
+renderEditor();
+generatePoster();
+</script>
+
+</body>
+</html>
